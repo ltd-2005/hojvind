@@ -1,0 +1,6 @@
+node_modules
+dist
+# built from public/images/img-NN.jpg by "npm run photos"
+public/images/r
+public/images/manifest.json
+.DS_Store
