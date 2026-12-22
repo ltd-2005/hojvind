@@ -22,7 +22,7 @@ const picture = (p) => {
   const set = (ext) => m.widths.map((w) => `images/r/${p.id}-${w}.${ext} ${w}w`).join(', ');
   return `<picture><source type="image/avif" data-srcset="${set('avif')}"><source type="image/webp" data-srcset="${set('webp')}"><img alt="${p.cap}" decoding="async" width="${m.w}" height="${m.h}" data-src="images/img-${p.id}.jpg"></picture>`;
 };
-/** One of the 50 photo slots. Shows a drawn stand-in with its number until the real file exists. */
+/** One photo slot. Shows a drawn stand-in with its number until the real file exists. */
 export const photo = (k, cls = '', attrs = '') => {
   const p = byKey[k]; if (!p) throw new Error(`no photo ${k}`);
   const real = manifest[p.id];

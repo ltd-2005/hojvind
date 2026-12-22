@@ -13,9 +13,8 @@ const keep = (p) => { const [a, b] = p.r.split('/').map(Number), r = a / b, c = 
   if (c.how === 'shape') o.push('cut to a kite, hexagon or other geometric outline, so keep the corners plain'); if (c.how === 'tilt') o.push('tilted a few degrees with rounded corners');
   if (heads[p.n]) { cut(heads[p.n].size && [...heads[p.n]].some((t) => /in 10/i.test(t)) ? 0.76 : 1.5); o.push(`also a tiny picture inside the headline ${quoted(p.n)}`); } if (strips[p.n]) { cut(1.5); o.push('also a tiny picture in a moving strip of words'); }
   const k = w < 0.97 && h < 0.97 ? `the middle ${Math.round(w * 100)}% of the width in one place and the middle ${Math.round(h * 100)}% of the height in another` : w < 0.97 ? `the middle ${Math.round(w * 100)}% of the width` : h < 0.97 ? `the middle ${Math.round(h * 100)}% of the height` : 'nearly everything'; return `${o.join('; ')}. The tightest crop keeps ${k}.`; };
-const STYLE = 'Documentary photograph for a small Danish kite workshop on the North Sea coast. Clear, bright northern daylight unless the scene says otherwise, clean air, real shadows with defined edges. Strong flat colour in the kite cloth (hot orange #ff4a22, deep purple #5300ff, sunny yellow, navy #062b42, pale ice blue) against natural sand, weathered wood and white walls. Kite cloth is thin woven ripstop with a fine square grid. 35 mm lens, natural depth, fine grain, true colours, no filter look.';
+const STYLE = 'Documentary photograph for a small Danish kite workshop on the North Sea coast. Clean northern air, real shadows with defined edges. Strong flat colour in the kite cloth (hot orange #ff4a22, deep purple #5300ff, sunny yellow, navy #062b42, pale ice blue) against natural sand, weathered wood and white walls. Kite cloth is thin woven ripstop with a fine square grid. Natural depth, fine grain, true colours, no filter look.';
 const AVOID = 'mirrored halves, a centred subject, matching pairs, tidy rows, one-point straight-on views, a catalogue-perfect look, visible or blurred faces, portraits, white or coloured borders, frames, mats, rounded corners, drop shadows, letterbox bars, vignettes, watermarks, logos, sparkles, any text or numbers, a photo of a printed or framed picture, plastic-looking skin or sand, tangled impossible lines, extra fingers.';
-const FLAW = ['one corner of the cloth is creased', 'one object sits slightly crooked', 'the light is uneven across the frame', 'there is a little loose thread or sand', 'one edge is unmended or worn', 'something ordinary has been left lying about'];
 const one = (p) => { const tiny = heads[p.n] || strips[p.n]; const [a, b] = p.r.split('/'); return `## ${p.n}. ${p.cap}
 
 File name: \`${fileName(p)}\`
@@ -24,9 +23,9 @@ Where: ${[...new Set(used[p.id])].map((x) => NAMES[x]).join(', ')}. ${keep(p).re
 \`\`\`text
 Aspect ratio ${a}:${b}, ${SIZE[p.r]} pixels or larger.
 SCENE: ${p.d.replace(/^./, (c) => c.toUpperCase())}.
-COMPOSITION: ${p.c.replace(/^./, (c) => c.toUpperCase())}. Seen from an off-axis angle with uneven spacing; ${FLAW[p.n % FLAW.length]}. Keep the main subject inside the middle half of the frame but slightly off its centre line, so tighter crops still work.${tiny ? ` This picture is also shown very small${heads[p.n] ? ` inside the headline ${quoted(p.n)}` : ' in a moving strip of words'}, so the subject must be one bold, simple shape in the middle band.` : ''}
+COMPOSITION: ${p.c.replace(/^./, (c) => c.toUpperCase())}. The view is off-axis and the spacing uneven. Small real-life imperfection: ${p.f}. Keep the main subject inside the middle half of the frame but slightly off its centre line, so tighter crops still work.${tiny ? ` This picture is also shown very small${heads[p.n] ? ` inside the headline ${quoted(p.n)}` : ' in a moving strip of words'}, so the subject must be one bold, simple shape in the middle band.` : ''}
 PEOPLE: ${p.p ? 'As described only. Nobody faces the camera and no face is visible; people are seen from behind, from the side at a distance, or cropped at the shoulders.' : 'None.'}
-BATCH: ${BATCHES[p.batch].note}
+SETTING AND LIGHT: ${p.m}.
 STYLE: ${STYLE}
 EDGE TO EDGE: The photograph fills the whole canvas to all four edges, with no border or empty margin.
 AVOID: ${AVOID}
@@ -37,7 +36,7 @@ const md = `# Højvind: ${N} image prompts
 
 One prompt for each of the ${N} photo slots on the site. No images have been generated from these yet.
 
-Every file name starts with the photo's number, for example \`${fileName(PHOTOS[0])}\`. The same number is printed on the drawn stand-in on the site, so you can see where each photo goes. When you send the files back, only the number at the start of the name matters. PNG, JPEG and WebP all work.
+Every file name starts with the photo's number, for example \`${fileName(PHOTOS[0])}\`. The same number is printed on the drawn stand-in on the site, so you can see where each photo goes. When you send the files back, keep these names if you can. The words place the photo, and if you rename it, the number at the start does. PNG, JPEG and WebP all work.
 
 ## How the pictures are cropped
 
