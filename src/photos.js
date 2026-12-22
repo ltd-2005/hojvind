@@ -1,15 +1,28 @@
-// Photos already on screen load first; the rest follow nearest first, decoded before they show.
-export function startPhotos({ lift, heroWait }) {
-  const slots = [...document.querySelectorAll('.ph')].filter((f) => f.querySelector('img[data-src]')); if (!slots.length) return;
+// Every picture on the page is fetched and decoded long before the scroll reaches it.
+// Order: what is on screen now, then what is within three screens, then the rest of the page, nearest first.
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export function startPhotos({ heroWait }) {
+  const slots = [...document.querySelectorAll('.ph, .pic')].filter((f) => f.querySelector('img[data-src]')); if (!slots.length) return;
   const c = navigator.connection || {}, slow = c.saveData || /2g|3g/.test(c.effectiveType || '') || (c.downlink || 9) < 2;
-  const load = async (f, pri) => { const img = f.querySelector('img'); if (!img || f.dataset.done || !f.getClientRects().length) return; f.dataset.done = 1; f.dataset.wait = 1;
-    const w = Math.ceil(f.offsetWidth); img.sizes = `${w}px`; if (pri) img.fetchPriority = 'high';
-    f.querySelectorAll('source').forEach((s) => { s.sizes = `${w}px`; s.srcset = s.dataset.srcset; }); img.src = img.dataset.src;
-    try { await img.decode(); } catch { /* the tinted box stays */ } img.classList.add('ok'); delete f.dataset.wait; };
-  const inView = (f) => { const r = f.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
-  slots.filter(inView).forEach((f) => load(f, true));
-  const near = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) load(e.target); }), { rootMargin: '200% 0px' });
-  const rest = async () => { await heroWait; slots.forEach((f) => near.observe(f)); await lift; if (c.saveData) return;
-    const q = slots.filter((f) => !f.dataset.done).sort((a, b) => Math.abs(a.getBoundingClientRect().top) - Math.abs(b.getBoundingClientRect().top)); const work = async () => { for (let f; (f = q.shift());) await load(f); }; for (let i = 0; i < (slow ? 1 : 4); i++) work(); };
-  rest();
+  const load = async (f, pri) => {
+    const img = f.querySelector('img'); if (f.dataset.done || !f.getClientRects().length) return; f.dataset.done = 1; f.dataset.wait = 1;
+    // Width the whole picture needs so that its cropped part still fills the frame sharply.
+    const w = Math.ceil(Math.max(f.offsetWidth, (f.offsetHeight * img.getAttribute('width')) / img.getAttribute('height'))), sizes = `${w}px`;
+    img.fetchPriority = pri; img.sizes = sizes; f.querySelectorAll('source').forEach((s) => { s.sizes = sizes; s.srcset = s.dataset.srcset; }); img.src = img.dataset.src;
+    try { await img.decode(); } catch { if (!img.complete) await new Promise((r) => { img.onload = img.onerror = r; }); }
+    img.classList.add('ok'); delete f.dataset.wait;
+  };
+  const near = (k) => (f) => { const r = f.getBoundingClientRect(); return r.bottom > -innerHeight * k && r.top < innerHeight * (1 + k); };
+  const run = async () => {
+    const first = Promise.all(slots.filter(near(0)).map((f) => load(f, 'high')));
+    await Promise.race([Promise.all([first, heroWait]), wait(slow ? 4000 : 1500)]);
+    // Also catches jumps (End key, scrollbar drag) and pictures that a resize brings into the layout.
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { load(e.target, near(0)(e.target) ? 'high' : 'auto'); if (e.target.dataset.done) io.unobserve(e.target); } }), { rootMargin: slow ? '200% 0px' : '300% 0px' });
+    slots.forEach((f) => io.observe(f)); if (c.saveData) return;
+    const work = async () => { for (;;) { const left = slots.filter((f) => !f.dataset.done && f.getClientRects().length); if (!left.length) return; const top = (f) => Math.abs(f.getBoundingClientRect().top); await load(left.reduce((a, b) => (top(b) < top(a) ? b : a)), 'low'); } };
+    for (let i = 0; i < (slow ? 2 : 6); i++) work();
+  };
+  run();
+  // Keeps pictures on the visitor's own machine, so the next page and the next visit show them at once.
+  if ('serviceWorker' in navigator && import.meta.env.PROD) { const go = () => navigator.serviceWorker.register('sw.js').catch(() => {}); if (document.readyState === 'complete') go(); else addEventListener('load', go); }
 }

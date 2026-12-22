@@ -18,13 +18,15 @@ npm run qa         # with preview running: errors, overflow, cut letters, photo 
 
 ## Add photos
 
+All 30 are in. `src/photos.js` loads them: what is on screen first, then three screens ahead, then the rest of the page, six at a time. `public/sw.js` keeps loaded pictures on the visitor's machine. `node scripts/qa/photos.mjs http://localhost:4173 index phone 5` measures it on a 5 Mbps line.
+
 `docs/image-prompts.md` has one prompt per slot. Every file name starts with its slot number and then the caption (`1-two-people-launch-the-orange-kite.jpg`). Numbers follow the batches, so related photos sit together. The importer goes by the caption and ignores the number; only when it doesn't know the words does the number decide. Put the pictures in one folder, then:
 
 ```
-npm run photos -- path/to/folder          # add --trim to cut the outer 6%
+npm run photos -- path/to/folder --unmark   # --unmark takes out Gemini's corner star, --trim cuts the outer 6%
 ```
 
-Each picture is cropped to its slot and saved as `public/images/img-NN.jpg`. Commit those files. Slots without a photo keep their numbered drawing. After changing the photo list or the layout, run `npm run qa:crops` and `npm run prompts` to refresh the prompt file, then `npm run qa:prompts` to check it.
+Each picture is cropped to its slot and saved as `public/images/img-NN.jpg`. Commit those files. Copies for the web (AVIF q80, WebP q90, 480 px up to the photo's own width, never enlarged) are built from them. Slots without a photo keep their numbered drawing. After changing the photo list or the layout, run `npm run qa:crops` and `npm run prompts` to refresh the prompt file, then `npm run qa:prompts` to check it.
 
 ## Where things are
 

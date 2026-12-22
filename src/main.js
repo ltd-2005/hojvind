@@ -124,7 +124,7 @@ $$('.map').forEach((m) => { const on = (i) => $$('[data-i]', m).forEach((x) => x
 $$('[data-open]').forEach((o) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Copenhagen', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(new Date()).map((x) => [x.type, x.value])), h = +p.hour + p.minute / 60, day = p.weekday, end = day === 'Sat' ? 14 : 17, open = day !== 'Sun' && h >= 9 && h < end;
   o.textContent = `It is ${p.hour}.${p.minute} in Skarvklit and the shed is ${open ? `open until ${end}.00` : 'closed'}. Hours are 9 to 17 on weekdays and 9 to 14 on Saturdays.`; });
 
-startPhotos({ lift, heroWait: $('[data-hero]') ? heroWait : lift });
+startPhotos({ heroWait: $('[data-hero]') ? heroWait : null });
 
 /* ---------- 3D ---------- */
 const colorsOf = (id) => KITES.find((k) => k.id === id);
