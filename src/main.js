@@ -129,7 +129,7 @@ startPhotos({ heroWait: $('[data-hero]') ? heroWait : null });
 /* ---------- 3D ---------- */
 const colorsOf = (id) => KITES.find((k) => k.id === id);
 const spots = $$('[data-kite]');
-const has3d = (() => { try { const g = document.createElement('canvas').getContext('webgl2'); g?.getExtension('WEBGL_lose_context')?.loseContext(); return !!g; } catch { return false; } })();
+const has3d = !!window.WebGL2RenderingContext; // createStudio throws if a context can't be made
 const scrubTo = (el, view, start, end, extra) => ScrollTrigger.create({ trigger: el, start, end, onUpdate: (s) => { view.set(s.progress); extra?.(s.progress); }, onRefresh: (s) => { view.set(s.progress); extra?.(s.progress); } });
 // The words and steps must keep moving with the scroll even when WebGL is missing.
 const dummy = { set() {}, touch() {} };
@@ -179,6 +179,13 @@ function buildFoot(st) {
   const move = (p) => outs.forEach((o, i) => { const t = clamp((p - 0.62 - i * 0.03) / 0.24), e = t * t * (3 - 2 * t), d = o.dataset.exit; const x = d === 'left' ? -60 : d === 'right' ? 60 : 0, y = d === 'up' ? -75 : d === 'down' ? 80 : 0; o.style.transform = e ? `translate3d(${x * e}vw,${y * e}vh,0)` : ''; o.style.visibility = e > 0.995 ? 'hidden' : ''; });
   scrubTo(ft, v, 'top bottom', 'bottom bottom', move); void inner;
 }
+/** Runs jobs one at a time, each only after a second without any input. */
+function quietly(jobs) {
+  let last = performance.now(); const busy = () => { last = performance.now(); }, on = ['wheel', 'scroll', 'touchstart', 'touchmove', 'keydown', 'pointerdown', 'pointermove'], idle = window.requestIdleCallback || ((f) => setTimeout(f, 60));
+  on.forEach((t) => addEventListener(t, busy, { passive: true, capture: true }));
+  const next = () => { const left = 1000 - (performance.now() - last); if (left > 0) { setTimeout(next, left); return; } idle(() => { if (performance.now() - last < 1000) { next(); return; } jobs.shift()?.(); if (jobs.length) next(); else on.forEach((t) => removeEventListener(t, busy, { capture: true })); }, { timeout: 1500 }); };
+  if (jobs.length) next();
+}
 (async () => {
   const early = spots.some((s) => /hero|prod/.test(s.dataset.kite));
   if (!early && !reduced) await Promise.race([lift.then(() => wait(500)), wait(4000)]);
@@ -187,6 +194,7 @@ function buildFoot(st) {
   buildHero(st); await yieldNow(); if (st) await Promise.race([heroWait, wait($('[data-hero]') ? 3000 : 0)]);
   buildList(st); await yieldNow(); buildAssembly(st); await yieldNow(); buildOthers(st); buildFoot(st); ScrollTrigger.sort(); ScrollTrigger.refresh(); sizeBar();
   if (location.search.includes('debug')) window.__studio = st;
+  if (st) lift.then(() => quietly(st.chores()));
   document.body.dataset.ready = '1';
 })();
 document.fonts.ready.then(() => ScrollTrigger.refresh());

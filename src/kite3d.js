@@ -105,14 +105,17 @@ function setTail(kite, phase, pull) {
 }
 function explode(kite, e, spread = 1) { for (const { m, dir } of kite.userData.parts) { const h = m.userData.home; m.position.set((h?.x || 0) + dir.x * e * spread, (h?.y || 0) + dir.y * e * spread, (h?.z || 0) + dir.z * e * spread); } }
 
-const QUALITY = [{ shadow: 512, dpr: 1 }, { shadow: 1024, dpr: 1.5 }, { shadow: 2048, dpr: 2 }];
+// A slow device gets a coarser shadow, never a softer picture: the drawing resolution does not change during a visit.
+const QUALITY = [{ shadow: 512 }, { shadow: 1024 }, { shadow: 2048 }];
 export function createStudio(gsap) {
   const off = typeof OffscreenCanvas !== 'undefined' && !new URLSearchParams(location.search).has('onscreen') && 'transferToImageBitmap' in OffscreenCanvas.prototype;
   const surface = off ? new OffscreenCanvas(16, 16) : document.createElement('canvas');
   const coarse = matchMedia('(pointer:coarse)').matches, low = coarse || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
-  const renderer = new THREE.WebGLRenderer({ canvas: surface, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  const context = surface.getContext('webgl2', { alpha: true, antialias: true, depth: true, powerPreference: 'high-performance' }); if (!context) throw new Error('no WebGL 2');
+  const renderer = new THREE.WebGLRenderer({ canvas: surface, context, alpha: true, antialias: true });
   const soft = (() => { try { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return /swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch { return false; } })();
   let level = soft ? 0 : low ? 1 : 2; try { level = Math.min(level, +(sessionStorage.hvq ?? 2)); } catch { /* private mode */ }
+  const cap = soft ? 1 : coarse ? 1.5 : 2;
   const force = new URLSearchParams(location.search).get('quality'); if (force !== null) level = Math.min(2, Math.max(0, +force || 0));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0, 0);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 60);
@@ -125,7 +128,7 @@ export function createStudio(gsap) {
 
   function draw(v) {
     const w = v.canvas.clientWidth, h = v.canvas.clientHeight; if (!w || !h) return;
-    const d = Math.min(devicePixelRatio || 1, QUALITY[level].dpr), W = Math.round(w * d), H = Math.round(h * d);
+    const d = Math.min(devicePixelRatio || 1, cap), W = Math.round(w * d), H = Math.round(h * d);
     if (surface.width !== W || surface.height !== H) renderer.setSize(W, H, false);
     for (const k of cache.values()) k.visible = k === v.kite;
     const s = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, s: 1, e: 0, spread: 1, phase: 0, pull: 0, dist: 13, wall: 0, ...v.pose(v.p, w / h, v) }, k = v.kite, base = SHAPES[k.userData.shape].scale;
@@ -137,8 +140,8 @@ export function createStudio(gsap) {
     if (!v.drawn) { v.drawn = true; v.el.classList.add('ready'); v.onready?.(); }
   }
   // Only ever steps down, and only while frames are really being drawn.
-  let sum = 0, n = 0, prev = 0;
-  const tick = (time) => { let any = false; for (const v of views) if (v.dirty && v.visible) { v.dirty = false; draw(v); any = true; }
+  let sum = 0, n = 0, prev = 0, compiled = null;
+  const tick = (time) => { if (compiled !== true) return; let any = false; for (const v of views) if (v.dirty && v.visible) { v.dirty = false; draw(v); any = true; }
     if (any && prev) { sum += Math.min(200, (time - prev) * 1000); if (++n >= 90) { if (sum / n > 40 && level > 0 && force === null) { level--; sun.shadow.map?.dispose(); sun.shadow.map = null; sun.shadow.mapSize.setScalar(QUALITY[level].shadow); try { sessionStorage.hvq = level; } catch { /* private mode */ } } sum = n = 0; } }
     prev = any ? time : 0; };
   gsap.ticker.add(tick);
@@ -148,10 +151,13 @@ export function createStudio(gsap) {
     add(el, { shape, colors, pose, p = 0, onready }) {
       const v = { el, canvas: el.querySelector('canvas'), pose, p, onready, visible: false, dirty: true, kite: kiteFor(shape, colors, shape + colors) };
       el.__view = v; views.add(v); io.observe(el); ro.observe(el);
+      // Shaders compile in the background before the first frame, with a limit so nothing can hold the page up.
+      if (!compiled) compiled = Promise.race([renderer.compileAsync(scene, cam), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}).then(() => { compiled = true; });
       return Object.assign(v, { set(x) { if (Math.abs(x - v.p) > 1e-5) { v.p = x; v.dirty = true; } }, touch() { v.dirty = true; }, now() { draw(v); }, model(s, c) { v.kite = kiteFor(s, c, s + c); v.dirty = true; },
         paint(c) { v.kite.userData.mats.forEach((m, i) => m.color.set(c[i])); v.dirty = true; } });
     },
-    warm: () => renderer.compileAsync(scene, cam),
+    /** Jobs for quiet moments: draw each view once, so its first frame is not made while someone scrolls to it. */
+    chores: () => [...views].filter((v) => !v.drawn).map((v) => () => { if (!v.drawn) draw(v); }),
     stats: () => ({ level, soft, ...renderer.info.render, geometries: renderer.info.memory.geometries }),
   };
 }

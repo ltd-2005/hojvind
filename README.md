@@ -20,6 +20,8 @@ npm run qa         # with preview running: errors, overflow, cut letters, photo 
 
 All 30 are in. `src/photos.js` loads them: what is on screen first, then three screens ahead, then the rest of the page, six at a time. `public/sw.js` keeps loaded pictures on the visitor's machine. `node scripts/qa/photos.mjs http://localhost:4173 index phone 5` measures it on a 5 Mbps line.
 
+Test switches: `?quality=0|1|2` (shadow detail; the drawing resolution never changes), `?slow` (slow-line photo loading), `?nosw` (no stored pictures), `?onscreen`, `?debug`.
+
 `docs/image-prompts.md` has one prompt per slot. Every file name starts with its slot number and then the caption (`1-two-people-launch-the-orange-kite.jpg`). Numbers follow the batches, so related photos sit together. The importer goes by the caption and ignores the number; only when it doesn't know the words does the number decide. Put the pictures in one folder, then:
 
 ```
