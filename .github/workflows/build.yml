@@ -1,0 +1,27 @@
+name: build
+on: pull_request
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: |
+            public/images/r
+            public/images/manifest.json
+          key: photos-${{ hashFiles('public/images/*.jpg', 'scripts/photos.mjs') }}
+          restore-keys: photos-
+      - run: npm run photos
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - name: Check every page
+        run: |
+          npm run preview &
+          for i in $(seq 20); do curl -sf localhost:4173 >/dev/null && break; sleep 1; done
+          export CHROME_PATH=$(find ~/.cache/ms-playwright -type f -path '*chrome-linux*/chrome' | head -1)
+          npm run qa

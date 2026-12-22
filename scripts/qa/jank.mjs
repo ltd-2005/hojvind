@@ -1,0 +1,12 @@
+// node scripts/qa/jank.mjs <page> [desktop|phone] [gl|nogl]  Real wheel or touch-like scrolling, CPU slowed 4x.
+import { chromium } from 'playwright-core'; import { noGL } from './nogl.mjs'; import { globSync } from 'node:fs';
+const [pg = 'index', kind = 'desktop', gl = 'nogl'] = process.argv.slice(2), phone = kind === 'phone';
+const b = await chromium.launch({ executablePath: process.env.CHROME_PATH || globSync('/opt/pw-browsers/chromium-*/chrome-linux*/chrome')[0], args: gl === 'gl' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--disable-3d-apis'] });
+const c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1440, height: 900 }, isMobile: phone, hasTouch: phone }), p = await c.newPage(); if (gl !== 'gl') await p.addInitScript(noGL);
+await p.goto(`${process.env.BASE || 'http://localhost:4173/'}${pg}.html`); await p.waitForFunction(() => document.body.dataset.ready); await p.waitForTimeout(2500);
+await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: 4 });
+await p.evaluate(() => { window.__f = []; window.__s = 0; window.__by = {}; let l = performance.now(); const secs = [...document.querySelectorAll('main section,.ft,.mq')]; const loop = (n) => { const d = n - l; l = n; __f.push(d); if (d > 40) { const s = secs.filter((x) => { const r = x.getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > innerHeight / 2; }).pop(), k = s ? s.className.slice(0, 24) : '-'; (__by[k] ||= []).push(Math.round(d)); } requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+  new PerformanceObserver((x) => x.getEntries().forEach((e) => { if (!e.hadRecentInput) __s += e.value; })).observe({ type: 'layout-shift' }); });
+await p.mouse.move(700, 450); const t0 = Date.now(); while (Date.now() - t0 < 22000) { if (phone) await p.evaluate(() => scrollBy(0, 70)); else await p.mouse.wheel(0, 130); await p.waitForTimeout(phone ? 16 : 40); if (await p.evaluate(() => scrollY + innerHeight > document.documentElement.scrollHeight - 5)) break; }
+const r = await p.evaluate(() => { const f = __f.slice(3).sort((a, b) => a - b); return { frames: f.length, median: +f[f.length >> 1].toFixed(1), p95: +f[Math.floor(f.length * 0.95)].toFixed(1), worst: Math.round(f.at(-1)), over33: f.filter((x) => x > 33).length, shift: +__s.toFixed(3), slow: __by }; });
+console.log(pg, kind, gl, JSON.stringify(r)); await b.close();
