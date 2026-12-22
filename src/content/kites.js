@@ -1,0 +1,21 @@
+// shape drives the 3D model; colors are [main, second, tip, stripe, tail]
+export const KITES = [
+  { id: 'skarv', name: 'Skarv', bird: 'cormorant', shape: 'diamond', price: '1,450 kr', wind: [4, 11], size: '140 x 175 cm', lines: 1, skill: 'First kite', photo: 'p-skarv',
+    colors: ['#ff4a22', '#f9f0e5', '#5300ff', '#ffb516', '#ff4a22'],
+    line: 'A big, patient diamond that climbs straight up and stays there.' },
+  { id: 'terne', name: 'Terne', bird: 'tern', shape: 'delta', price: '1,200 kr', wind: [2, 7], size: '230 x 110 cm', lines: 1, skill: 'First kite', photo: 'p-terne',
+    colors: ['#f9f0e5', '#c9fcff', '#062b42', '#ff4a22', '#c9fcff'],
+    line: 'A wide delta for days when the flag on the harbour barely moves.' },
+  { id: 'hejre', name: 'Hejre', bird: 'heron', shape: 'rokkaku', price: '1,890 kr', wind: [3, 13], size: '150 x 190 cm', lines: 1, skill: 'Some practice', photo: 'p-hejre',
+    colors: ['#22595c', '#f9f0e5', '#ff4a22', '#c9fcff', '#22595c'],
+    line: 'Six sides, two crossbars and no tail. It steers when you pull.' },
+  { id: 'stork', name: 'Stork', bird: 'stork', shape: 'box', price: '2,100 kr', wind: [7, 16], size: '75 x 75 x 150 cm', lines: 1, skill: 'Some practice', photo: 'p-stork',
+    colors: ['#ff4a22', '#ffb516', '#ff4a22', '#f9f0e5', '#ff4a22'],
+    line: 'Two square cells on ash rods. It likes the wind other kites hide from.' },
+  { id: 'due', name: 'Due', bird: 'dove', shape: 'sled', price: '690 kr', wind: [3, 9], size: '95 x 110 cm', lines: 1, skill: 'Children too', photo: 'p-due',
+    colors: ['#5300ff', '#f5a3b5', '#5300ff', '#ffb516', '#f5a3b5'],
+    line: 'Rolls up to the size of a baguette and flies out of a coat pocket.' },
+  { id: 'ravn', name: 'Ravn', bird: 'raven', shape: 'stunt', price: '2,650 kr', wind: [5, 18], size: '240 x 95 cm', lines: 2, skill: 'Fast hands', photo: 'p-ravn',
+    colors: ['#062b42', '#5300ff', '#062b42', '#ffb516', '#5300ff'],
+    line: 'Two lines, a sharp nose and a low growl when it turns.' },
+];
