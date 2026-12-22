@@ -17,21 +17,22 @@ export const btn = (t, href, cls = '') => `<a class="btn ${cls}" href="${href}">
 /** Decoy: says plainly that nothing happens. */
 export const decoy = (t, cls = '', type = 'button') => `<button class="btn ${cls}" type="${type}" data-decoy><span class="pl lab">${roll(t)}</span><span class="pl ico">${ARROW}${KITE}</span></button>`;
 
-const picture = (p) => {
+// ?v= changes with the picture, so a stored copy is never out of date (see public/sw.js).
+const picture = (p, alt = p.cap) => {
   const m = manifest[p.id]; if (!m) return '';
-  const set = (ext) => m.widths.map((w) => `images/r/${p.id}-${w}.${ext} ${w}w`).join(', ');
-  return `<picture><source type="image/avif" data-srcset="${set('avif')}"><source type="image/webp" data-srcset="${set('webp')}"><img alt="${p.cap}" decoding="async" width="${m.w}" height="${m.h}" data-src="images/img-${p.id}.jpg"></picture>`;
+  const set = (ext) => m.widths.map((w) => `images/r/${p.id}-${w}.${ext}?v=${m.stamp} ${w}w`).join(', ');
+  return `<picture><source type="image/avif" data-srcset="${set('avif')}"><source type="image/webp" data-srcset="${set('webp')}"><img alt="${alt}" decoding="async" width="${m.w}" height="${m.h}" data-src="images/img-${p.id}.jpg?v=${m.stamp}"></picture>`;
 };
 /** One photo slot. Shows a drawn stand-in with its number until the real file exists. */
 export const photo = (k, cls = '', attrs = '') => {
   const p = byKey[k]; if (!p) throw new Error(`no photo ${k}`);
   const real = manifest[p.id];
-  return `<figure class="ph ${cls}" data-ph="${p.id}" style="--r:${p.r}${real ? `;background:${real.color}` : ''}" ${attrs}>${real ? picture(p) : `${scene(p)}<figcaption>${p.id}<span>${p.cap}</span><i>${p.r.replace('/', ':')}</i></figcaption>`}</figure>`;
+  return `<figure class="ph ${cls}" data-ph="${p.id}" style="--r:${p.r}${real ? `;--tint:${real.color} url(${real.tiny}) center/cover` : ''}" ${attrs}>${real ? picture(p) : `${scene(p)}<figcaption>${p.id}<span>${p.cap}</span><i>${p.r.replace('/', ':')}</i></figcaption>`}</figure>`;
 };
 /** Small reuse of a slot's picture inside a headline or marquee. Never a photo with people. */
 export const pill = (k) => {
   const p = byKey[k]; if (p.p) throw new Error(`people in pill ${k}`);
-  return `<span class="pic" data-n="${p.n}" aria-hidden="true">${manifest[p.id] ? `<img src="images/r/${p.id}-480.webp" alt="" loading="lazy">` : scene(p)}</span>`;
+  return `<span class="pic" data-n="${p.n}" aria-hidden="true"${manifest[p.id] ? ` style="--tint:${manifest[p.id].color}"` : ''}>${manifest[p.id] ? picture(p, '') : scene(p)}</span>`;
 };
 export const marquee = (items, cls = '') => {
   const run = items.map((x) => (x.startsWith('@') ? pill(x.slice(1)) : `<span>${x}</span>${KITE}`)).join('');

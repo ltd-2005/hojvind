@@ -54,8 +54,8 @@ ${BATCHES.map((b, i) => `${i + 1}. **${b.name}** (${range(b)}). ${b.note}`).join
 ## Rules for the edges
 
 - The photograph must reach all four edges. No border, frame, rounded corners or empty margin.
-- A prompt can't remove a generator's own corner mark. If a picture has one, generate it again or use another tool. If that isn't possible, send it anyway and I can trim the outer 6% on import.
-- A thin white frame can be trimmed the same way.
+- A prompt can't remove a generator's own corner mark. Gemini's star is taken out on import (\`--unmark\`), as long as the file is the untouched full-size download.
+- A thin white frame can be trimmed on import (\`--trim\`).
 
 ## People
 
