@@ -11,7 +11,8 @@
     "prompts": "node scripts/prompts.mjs",
     "qa": "node scripts/qa/audit.mjs",
     "qa:use": "node scripts/qa/use.mjs",
-    "qa:crops": "node scripts/qa/crops.mjs"
+    "qa:crops": "node scripts/qa/crops.mjs",
+    "qa:prompts": "node scripts/qa/prompts.mjs"
   },
   "dependencies": {
     "gsap": "^3.15.1",
